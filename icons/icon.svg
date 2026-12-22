@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#172554"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="cardBack" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+    <linearGradient id="cardFront" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Back stacked flashcard -->
+  <g transform="translate(274 268) rotate(8) translate(-135 -115)">
+    <rect x="0" y="0" width="270" height="230" rx="34" fill="url(#cardBack)" stroke="rgba(255,255,255,0.16)" stroke-width="4"/>
+    <text x="196" y="192" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-weight="800" font-size="56" fill="#94A3B8" letter-spacing="-2">TR</text>
+  </g>
+  <!-- Front primary flashcard -->
+  <g transform="translate(226 238) rotate(-5) translate(-135 -115)">
+    <rect x="0" y="0" width="270" height="230" rx="34" fill="url(#cardFront)" stroke="rgba(255,255,255,0.28)" stroke-width="4"/>
+    <rect x="28" y="28" width="68" height="12" rx="6" fill="rgba(255,255,255,0.35)"/>
+    <text x="135" y="148" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-weight="800" font-size="96" fill="#FFFFFF" letter-spacing="-4">DE</text>
+    <!-- Flip arrows motif -->
+    <path d="M214 36a14 14 0 0 1 18 8m2 10a14 14 0 0 1-20 8" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>
