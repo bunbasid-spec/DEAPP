@@ -120,6 +120,30 @@ export function renderSettingsSheetHtml(state) {
             </div>
 
             <div class="field">
+              <div class="font-scale-header">
+                <label class="field-label" for="range-card-font-scale">Kart Yazı Boyutu</label>
+                <div class="font-scale-meta">
+                  <span id="label-card-font-scale">%${Math.round((Number(prefs.cardFontScale || 1)) * 100)}</span>
+                  <button type="button" class="btn-link font-scale-reset" id="btn-reset-font-scale" ${Math.abs(Number(prefs.cardFontScale || 1) - 1) < 0.01 ? 'style="display:none;"' : ''}>Sıfırla</button>
+                </div>
+              </div>
+              <div class="font-scale-control">
+                <span class="font-scale-edge" style="font-size:0.78rem;">A</span>
+                <input
+                  type="range"
+                  class="font-scale-slider"
+                  id="range-card-font-scale"
+                  min="0.85"
+                  max="1.65"
+                  step="0.05"
+                  value="${Number(prefs.cardFontScale || 1)}"
+                >
+                <span class="font-scale-edge" style="font-size:1.15rem; font-weight:700;">A</span>
+              </div>
+              <div class="font-scale-preview" aria-hidden="true">Ich hätte gern einen Kaffee, bitte.</div>
+            </div>
+
+            <div class="field">
               <label class="field-label" for="select-auto-tts">Otomatik Sesli Okuma</label>
               <select class="select" id="select-auto-tts">
                 <option value="off" ${prefs.autoTts === 'off' ? 'selected' : ''}>Kapalı (manuel dokununca oku)</option>

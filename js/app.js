@@ -37,7 +37,7 @@ import {
 import { renderCardFormHtml, renderCardsResultsHtml, renderCardsView } from './views/cards.js';
 import { renderHomeView } from './views/home.js';
 import { renderSettingsSheetHtml } from './views/settings.js';
-import { renderStudyView, resolveCardDirection } from './views/study.js';
+import { renderStudyControlsHtml, renderStudyView, resolveCardDirection } from './views/study.js';
 import { renderStatsView } from './views/stats.js';
 
 const DEFAULT_PREFS = {
@@ -45,6 +45,7 @@ const DEFAULT_PREFS = {
   autoResume: false,
   autoTts: 'off', // 'off' | 'front' | 'both'
   deVoiceUri: '',
+  cardFontScale: 1,
 };
 
 const state = {
@@ -52,6 +53,7 @@ const state = {
   lists: [],
   cards: [],
   selectedLists: [],
+  multiSelectMode: false,
   direction: 'DE_TR',
   studyFilter: 'all',
   savedSession: null,
@@ -76,6 +78,16 @@ const modalRootEl = document.getElementById('modal-root');
 const toastRootEl = document.getElementById('toast-root');
 
 const mediaDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+function applyCardFontScale(scale) {
+  const num = Number(scale);
+  const clamped = Number.isFinite(num) ? Math.max(0.85, Math.min(1.65, Math.round(num * 20) / 20)) : 1;
+  document.documentElement.style.setProperty('--card-font-scale', String(clamped));
+  try {
+    localStorage.setItem('detr_card_font_scale', String(clamped));
+  } catch (_e) {}
+  return clamped;
+}
 
 function applyTheme(themePref) {
   const pref = themePref || 'dark';
@@ -191,7 +203,9 @@ function render() {
   else if (state.route === 'cards') mainHtml = renderCardsView(state);
   else if (state.route === 'stats') mainHtml = renderStatsView(state);
 
-  const mainClass = `main-view ${isStudy ? 'is-study' : ''} ${state.route === 'cards' ? 'is-cards' : ''}`;
+  const mainClass = `main-view ${isStudy ? 'is-study' : ''} ${state.route === 'cards' ? 'is-cards' : ''} ${
+    state.route === 'home' && state.multiSelectMode ? 'has-sticky-cta' : ''
+  }`;
 
   appEl.innerHTML = `
     <div class="app-shell">
@@ -249,6 +263,7 @@ async function reloadFromDb() {
 
   const savedPrefs = (await getMeta('prefs', {})) || {};
   state.prefs = { ...DEFAULT_PREFS, ...savedPrefs };
+  applyCardFontScale(state.prefs.cardFontScale);
 
   const existingListNames = new Set(state.lists.map((l) => l.name));
   const storedSel = await getMeta('selectedLists', null);
@@ -407,14 +422,24 @@ function resumeSavedSession() {
 
 function flipCurrentCard() {
   if (!state.activeSession || state.activeSession.completed) return;
-  state.activeSession.flipped = !state.activeSession.flipped;
-  const el = document.getElementById('study-flip-card');
-  if (el) {
-    el.classList.toggle('is-flipped', state.activeSession.flipped);
+  const session = state.activeSession;
+  session.flipped = !session.flipped;
+
+  const cardEl = document.getElementById('study-flip-card');
+  if (cardEl) {
+    cardEl.classList.toggle('is-flipped', session.flipped);
   }
-  // Kontrol alanını hızlı güncelle
-  render();
-  if (state.activeSession.flipped) {
+
+  const slot = document.getElementById('study-controls-slot');
+  const cardId = session.queue[session.currentIndex];
+  const card = state.cards.find((c) => c.id === cardId);
+  if (slot && card) {
+    slot.innerHTML = renderStudyControlsHtml(session, card);
+  } else {
+    render();
+  }
+
+  if (session.flipped) {
     maybeAutoSpeak('back');
   }
 }
@@ -597,10 +622,12 @@ async function saveCardFromForm(formEl) {
     scheduleSync(1200);
   }
 
+  const prevY = state.route === 'cards' ? window.scrollY : 0;
   state.modal = null;
   state.desktopEditCard = null;
   showToast(isEdit ? 'Cümle güncellendi' : 'Yeni cümle eklendi', 'ok');
   render();
+  if (state.route === 'cards') window.scrollTo({ top: prevY, behavior: 'instant' });
 }
 
 async function handleDeleteCard(id, listName) {
@@ -634,26 +661,44 @@ async function handleDeleteCard(id, listName) {
     scheduleSync(1200);
   }
 
+  const prevY = state.route === 'cards' ? window.scrollY : 0;
   state.modal = null;
   if (state.desktopEditCard?.id === id) state.desktopEditCard = null;
   showToast('Cümle silindi');
   render();
+  if (state.route === 'cards') window.scrollTo({ top: prevY, behavior: 'instant' });
 }
 
-/* ---------- Dokunmatik Kaydırma (Swipe) ---------- */
+/* ---------- Dokunmatik Kaydırma (Swipe: Sağa = Bildim, Sola = Tekrar Et) ---------- */
 function bindCardSwipe() {
   const cardEl = document.getElementById('study-flip-card');
   if (!cardEl) return;
+
+  const goodBadge = document.getElementById('swipe-badge-good');
+  const againBadge = document.getElementById('swipe-badge-again');
 
   let startX = 0;
   let startY = 0;
   let deltaX = 0;
   let dragging = false;
   let moved = false;
+  let isAnimatingSwipe = false;
+
+  const resetBadges = () => {
+    if (goodBadge) {
+      goodBadge.style.opacity = '0';
+      goodBadge.style.transform = 'scale(0.92)';
+    }
+    if (againBadge) {
+      againBadge.style.opacity = '0';
+      againBadge.style.transform = 'scale(0.92)';
+    }
+  };
 
   cardEl.addEventListener(
     'touchstart',
     (e) => {
+      if (isAnimatingSwipe) return;
       if (e.target.closest('button')) return;
       const t = e.touches[0];
       // iOS sol kenardan geri kaydırma hareketini bozma
@@ -670,12 +715,13 @@ function bindCardSwipe() {
   cardEl.addEventListener(
     'touchmove',
     (e) => {
-      if (!dragging) return;
+      if (!dragging || isAnimatingSwipe) return;
       const t = e.touches[0];
       const dx = t.clientX - startX;
       const dy = t.clientY - startY;
       if (!moved && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
         dragging = false;
+        resetBadges();
         return;
       }
       if (Math.abs(dx) > 10) {
@@ -683,7 +729,21 @@ function bindCardSwipe() {
         deltaX = dx;
         cardEl.classList.add('is-swiping');
         const flipAngle = state.activeSession?.flipped ? 180 : 0;
-        cardEl.style.transform = `translateX(${dx * 0.45}px) rotate(${dx * 0.025}deg) rotateY(${flipAngle}deg)`;
+        cardEl.style.transform = `translateX(${dx * 0.6}px) rotate(${dx * 0.04}deg) rotateY(${flipAngle}deg)`;
+
+        if (dx > 18 && goodBadge) {
+          const ratio = Math.min(1, (dx - 18) / 72);
+          goodBadge.style.opacity = String(ratio);
+          goodBadge.style.transform = `scale(${0.92 + 0.1 * ratio})`;
+          if (againBadge) againBadge.style.opacity = '0';
+        } else if (dx < -18 && againBadge) {
+          const ratio = Math.min(1, (-dx - 18) / 72);
+          againBadge.style.opacity = String(ratio);
+          againBadge.style.transform = `scale(${0.92 + 0.1 * ratio})`;
+          if (goodBadge) goodBadge.style.opacity = '0';
+        } else {
+          resetBadges();
+        }
       }
     },
     { passive: true }
@@ -692,36 +752,55 @@ function bindCardSwipe() {
   cardEl.addEventListener(
     'touchend',
     () => {
-      if (!dragging) return;
+      if (!dragging || isAnimatingSwipe) return;
       dragging = false;
+      resetBadges();
       cardEl.classList.remove('is-swiping');
-      cardEl.style.transform = '';
-      if (!moved) return;
+      if (!moved) {
+        cardEl.style.transform = '';
+        return;
+      }
 
       cardEl.dataset.justSwiped = '1';
       setTimeout(() => {
         delete cardEl.dataset.justSwiped;
-      }, 220);
+      }, 240);
 
-      if (deltaX < -68) {
-        if (state.activeSession && state.activeSession.currentIndex < state.activeSession.queue.length - 1) {
-          stopSpeaking();
-          state.activeSession.currentIndex++;
-          state.activeSession.flipped = false;
-          render();
-          persistSessionSnapshot();
-          maybeAutoSpeak('front');
-        }
-      } else if (deltaX > 68) {
-        if (state.activeSession && state.activeSession.currentIndex > 0) {
-          stopSpeaking();
-          state.activeSession.currentIndex--;
-          state.activeSession.flipped = false;
-          render();
-          persistSessionSnapshot();
-          maybeAutoSpeak('front');
-        }
+      const flipAngle = state.activeSession?.flipped ? 180 : 0;
+
+      if (deltaX >= 75) {
+        isAnimatingSwipe = true;
+        cardEl.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+        cardEl.style.transform = `translateX(120%) rotate(14deg) rotateY(${flipAngle}deg)`;
+        cardEl.style.opacity = '0';
+        setTimeout(() => {
+          isAnimatingSwipe = false;
+          handleRateCard('good');
+        }, 180);
+      } else if (deltaX <= -75) {
+        isAnimatingSwipe = true;
+        cardEl.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
+        cardEl.style.transform = `translateX(-120%) rotate(-14deg) rotateY(${flipAngle}deg)`;
+        cardEl.style.opacity = '0';
+        setTimeout(() => {
+          isAnimatingSwipe = false;
+          handleRateCard('again');
+        }, 180);
+      } else {
+        cardEl.style.transform = '';
       }
+    },
+    { passive: true }
+  );
+
+  cardEl.addEventListener(
+    'touchcancel',
+    () => {
+      dragging = false;
+      moved = false;
+      resetBadges();
+      cardEl.classList.remove('is-swiping');
+      cardEl.style.transform = '';
     },
     { passive: true }
   );
@@ -774,6 +853,14 @@ document.addEventListener('click', async (e) => {
       state.studyFilter = actionEl.dataset.filter;
       await setMeta('studyFilter', state.studyFilter);
       render();
+      return;
+    }
+
+    if (action === 'open-single-list') {
+      const name = actionEl.dataset.listName;
+      if (name) {
+        await startStudy({ lists: [name], filter: state.studyFilter, dir: state.direction });
+      }
       return;
     }
 
@@ -934,9 +1021,19 @@ document.addEventListener('click', async (e) => {
       render();
       break;
     }
-    case 'btn-start-study':
-      await startStudy();
+    case 'btn-toggle-multi-select':
+      state.multiSelectMode = !state.multiSelectMode;
+      if (state.multiSelectMode) {
+        state.selectedLists = [];
+      }
+      render();
       break;
+    case 'btn-start-study': {
+      const listsToStudy = state.selectedLists.slice();
+      state.multiSelectMode = false;
+      await startStudy({ lists: listsToStudy });
+      break;
+    }
     case 'btn-resume-session':
       resumeSavedSession();
       break;
@@ -1052,6 +1149,17 @@ document.addEventListener('click', async (e) => {
       renderModal();
       break;
     }
+    case 'btn-reset-font-scale': {
+      state.prefs = { ...state.prefs, cardFontScale: applyCardFontScale(1) };
+      await setMeta('prefs', state.prefs);
+      const slider = document.getElementById('range-card-font-scale');
+      if (slider) slider.value = '1';
+      const label = document.getElementById('label-card-font-scale');
+      if (label) label.textContent = '%100';
+      const resetBtn = document.getElementById('btn-reset-font-scale');
+      if (resetBtn) resetBtn.style.display = 'none';
+      break;
+    }
     case 'btn-test-save-sync': {
       const urlInput = document.getElementById('input-script-url');
       const pinInput = document.getElementById('input-script-pin');
@@ -1165,10 +1273,23 @@ document.addEventListener('change', async (e) => {
     state.prefs = { ...state.prefs, deVoiceUri: t.value };
     await setMeta('prefs', state.prefs);
   }
+  if (t.id === 'range-card-font-scale') {
+    state.prefs = { ...state.prefs, cardFontScale: applyCardFontScale(t.value) };
+    await setMeta('prefs', state.prefs);
+  }
 });
 
 document.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.id === 'range-card-font-scale') {
+    const val = applyCardFontScale(t.value);
+    state.prefs = { ...state.prefs, cardFontScale: val };
+    const label = document.getElementById('label-card-font-scale');
+    if (label) label.textContent = `%${Math.round(val * 100)}`;
+    const resetBtn = document.getElementById('btn-reset-font-scale');
+    if (resetBtn) resetBtn.style.display = Math.abs(val - 1) < 0.01 ? 'none' : '';
+    return;
+  }
   if (t.id === 'input-cards-search') {
     state.cardsSearch = t.value;
     const container = document.getElementById('cards-results');

@@ -109,8 +109,8 @@ svg {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(var(--safe-top) + 10px) max(12px, var(--safe-right)) 10px max(12px, var(--safe-left));
-  min-height: calc(var(--header-h) + var(--safe-top));
+  padding: max(6px, calc(var(--safe-top) - 6px)) max(12px, var(--safe-right)) 6px max(12px, var(--safe-left));
+  min-height: calc(var(--header-h) + max(0px, calc(var(--safe-top) - 6px)));
   max-width: 100%;
   background: var(--bg-header);
   backdrop-filter: blur(18px);
@@ -327,19 +327,26 @@ svg {
   width: 100%;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: 18px max(16px, var(--safe-right)) calc(var(--tabbar-h) + var(--safe-bottom) + 92px) max(16px, var(--safe-left));
+  padding: 8px max(16px, var(--safe-right)) calc(var(--tabbar-h) + max(4px, calc(var(--safe-bottom) - 18px)) + 16px) max(16px, var(--safe-left));
+}
+
+.main-view.has-sticky-cta {
+  padding-bottom: calc(var(--tabbar-h) + max(4px, calc(var(--safe-bottom) - 18px)) + 84px);
 }
 
 .main-view.is-study {
   max-width: 720px;
-  padding: 0 max(16px, var(--safe-right)) calc(var(--safe-bottom) + 20px) max(16px, var(--safe-left));
+  padding: 0 max(16px, var(--safe-right)) max(8px, calc(var(--safe-bottom) - 14px)) max(16px, var(--safe-left));
   display: flex;
   flex-direction: column;
+  height: 100dvh;
+  max-height: 100dvh;
   min-height: 100dvh;
+  overflow: hidden;
 }
 
 .main-view.is-cards {
-  padding-bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 28px);
+  padding-bottom: calc(var(--tabbar-h) + max(4px, calc(var(--safe-bottom) - 18px)) + 20px);
 }
 
 /* Mobile Fixed Bottom Tab Bar */
@@ -352,8 +359,8 @@ svg {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   align-items: center;
-  padding: 6px max(8px, var(--safe-right)) calc(var(--safe-bottom) + 6px) max(8px, var(--safe-left));
-  min-height: calc(var(--tabbar-h) + var(--safe-bottom));
+  padding: 4px max(8px, var(--safe-right)) max(4px, calc(var(--safe-bottom) - 18px)) max(8px, var(--safe-left));
+  min-height: auto;
   background: var(--bg-tabbar);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
@@ -365,8 +372,8 @@ svg {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  min-height: 48px;
+  gap: 2px;
+  min-height: 44px;
   border-radius: var(--r-md);
   font-size: 0.7rem;
   font-weight: 500;
@@ -736,7 +743,41 @@ svg {
 .section-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+
+.btn-multi-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: var(--r-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  transition: background 0.16s, color 0.16s, border-color 0.16s;
+}
+
+.btn-multi-toggle:hover {
+  color: var(--text-primary);
+  background: var(--bg-surface-2);
+}
+
+.btn-multi-toggle.is-active {
+  background: var(--bg-surface-3);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.list-chevron {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  margin-left: -4px;
 }
 
 .lists-grid {
@@ -847,9 +888,9 @@ svg {
   position: fixed;
   left: 0;
   right: 0;
-  bottom: calc(var(--tabbar-h) + var(--safe-bottom));
+  bottom: calc(var(--tabbar-h) + max(4px, calc(var(--safe-bottom) - 18px)));
   z-index: 35;
-  padding: 10px max(16px, var(--safe-right)) 12px max(16px, var(--safe-left));
+  padding: 8px max(16px, var(--safe-right)) 8px max(16px, var(--safe-left));
   background: linear-gradient(to top, var(--bg-canvas) 65%, transparent);
   pointer-events: none;
 }
@@ -863,14 +904,14 @@ svg {
 
 /* ---------- Study View (3D Flip Card) ---------- */
 .study-header {
-  position: sticky;
-  top: 0;
+  position: relative;
+  flex-shrink: 0;
   z-index: 30;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 10px;
-  padding: calc(var(--safe-top) + 10px) 0 10px;
+  padding: max(6px, calc(var(--safe-top) - 6px)) 0 6px;
   background: var(--bg-canvas);
 }
 
@@ -902,10 +943,11 @@ svg {
 }
 
 .study-progress-wrap {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 6px;
+  margin-bottom: 8px;
 }
 
 .study-stats-row {
@@ -933,42 +975,85 @@ svg {
 
 .study-dir-toggle {
   display: inline-flex;
-  padding: 3px;
+  padding: 2px;
   border-radius: var(--r-pill);
-  background: var(--bg-surface);
+  background: transparent;
   border: 1px solid var(--border-subtle);
+  opacity: 0.75;
+  transition: opacity 0.16s;
+}
+
+.study-dir-toggle:hover,
+.study-dir-toggle:focus-within {
+  opacity: 1;
 }
 
 .study-dir-btn {
-  min-height: 30px;
-  padding: 0 11px;
+  min-height: 24px;
+  padding: 0 8px;
   border-radius: var(--r-pill);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--text-secondary);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-muted);
   transition: background 0.16s, color 0.16s;
 }
 
 .study-dir-btn.is-active {
-  background: var(--accent);
-  color: #FFFFFF;
+  background: var(--bg-surface-2);
+  color: var(--text-secondary);
+  font-weight: 600;
 }
 
 /* 3D Flip Stage */
 .card-stage {
   position: relative;
   flex: 1;
+  min-height: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 12px 0 18px;
-  min-height: 340px;
+  padding: 6px 0 18px;
+  overflow: visible;
+}
+
+.swipe-badge {
+  position: absolute;
+  top: 24px;
+  z-index: 10;
+  padding: 7px 14px;
+  border-radius: var(--r-pill);
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.92);
+  transition: opacity 0.08s linear, transform 0.08s linear;
+}
+
+.swipe-badge.is-good {
+  left: 18px;
+  background: var(--emerald-soft);
+  color: var(--emerald-text);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+.swipe-badge.is-again {
+  right: 18px;
+  background: var(--coral-soft);
+  color: var(--coral-text);
+  border: 1px solid rgba(244, 63, 94, 0.45);
 }
 
 .card-stack-wrap {
   position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 580px;
+  min-height: 300px;
   perspective: 1400px;
   -webkit-perspective: 1400px;
 }
@@ -998,12 +1083,14 @@ svg {
 
 .flip-card {
   position: relative;
+  flex: 1;
   width: 100%;
-  min-height: 360px;
+  min-height: 300px;
   z-index: 1;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  transition: transform 0.52s var(--ease-spring);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  will-change: transform;
   cursor: pointer;
   touch-action: pan-y;
 }
@@ -1022,22 +1109,23 @@ svg {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 20px 22px;
+  padding: 16px 20px 18px;
   border-radius: var(--r-xl);
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
   box-shadow: var(--inner-highlight), var(--shadow-card);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  overflow-y: auto;
 }
 
 .card-face-front {
-  transform: rotateY(0deg);
+  transform: rotateY(0deg) translateZ(1px);
   pointer-events: auto;
 }
 
 .card-face-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(1px);
   pointer-events: none;
 }
 
@@ -1052,42 +1140,9 @@ svg {
 .card-face-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.card-badges {
-  display: flex;
-  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  min-width: 0;
-}
-
-.lang-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 10px;
-  border-radius: var(--r-pill);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  white-space: nowrap;
-}
-
-.lang-pill.is-tr {
-  background: var(--bg-surface-2);
-  color: var(--text-secondary);
-}
-
-.card-list-tag {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 
 .audio-group {
@@ -1120,22 +1175,51 @@ svg {
   border-color: transparent;
 }
 
-.card-face-body {
+.card-face-front .card-face-body {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 18px 4px;
-  gap: 14px;
+  padding: 12px 6px 24px;
+}
+
+.card-face-back .card-face-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 4px 4px 0;
+  gap: 10px;
+}
+
+.card-back-top-ref {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+
+.card-back-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 8px 0;
 }
 
 .card-prompt-ref {
   font-size: 0.92rem;
   color: var(--text-muted);
   line-height: 1.45;
-  max-width: 92%;
+  max-width: 94%;
 }
 
 .card-divider {
@@ -1146,9 +1230,9 @@ svg {
 
 .card-text-main {
   font-family: var(--font-display);
-  font-size: clamp(1.32rem, 4.6vw, 1.82rem);
+  font-size: calc(clamp(1.36rem, 4.8vw, 1.9rem) * var(--card-font-scale, 1));
   font-weight: 700;
-  line-height: 1.32;
+  line-height: 1.3;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   word-break: break-word;
@@ -1166,25 +1250,19 @@ svg {
   color: var(--text-secondary);
   font-size: 0.84rem;
   line-height: 1.4;
-  max-width: 100%;
-}
-
-.card-face-bottom {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 0.78rem;
-  color: var(--text-muted);
+  width: 100%;
+  margin-top: auto;
+  flex-shrink: 0;
 }
 
 /* Study Bottom Thumb Controls */
 .study-controls {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: auto;
-  padding-top: 10px;
+  gap: 8px;
+  margin-top: 0;
+  padding-top: 6px;
 }
 
 .study-flip-cta {
@@ -1458,6 +1536,37 @@ svg {
   flex: 1;
   min-width: 0;
   cursor: pointer;
+}
+
+.cards-total-line {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+.cards-subhint {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.3;
+}
+
+.card-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.card-row-num {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 1px 6px;
 }
 
 .card-row-de {
@@ -1959,6 +2068,61 @@ svg {
   }
 }
 
+/* Font scale slider & live preview */
+.font-scale-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.font-scale-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.font-scale-reset {
+  min-height: 24px;
+  font-size: 0.76rem;
+}
+
+.font-scale-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.font-scale-edge {
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.font-scale-slider {
+  flex: 1;
+  accent-color: var(--accent);
+  height: 28px;
+  cursor: pointer;
+}
+
+.font-scale-preview {
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(1.36rem * var(--card-font-scale, 1));
+  line-height: 1.3;
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
 @media (min-width: 480px) {
   .brand-ext {
     display: inline;
@@ -2004,8 +2168,15 @@ svg {
   .main-view {
     padding: 28px 24px 64px;
   }
+  .main-view.has-sticky-cta {
+    padding-bottom: 64px;
+  }
   .main-view.is-study {
-    padding: 8px 24px 40px;
+    height: auto;
+    max-height: none;
+    min-height: 100dvh;
+    overflow: visible;
+    padding: 8px 24px 32px;
   }
   .sticky-study-bar {
     position: static;
@@ -2027,8 +2198,13 @@ svg {
   .toast-container {
     bottom: 28px;
   }
+  .card-stack-wrap {
+    flex: none;
+    height: min(560px, calc(100dvh - 250px));
+    min-height: 440px;
+  }
   .flip-card {
-    min-height: 390px;
+    min-height: 0;
   }
 }
 

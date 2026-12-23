@@ -28,6 +28,10 @@
         document.documentElement.setAttribute('data-theme', resolved);
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0A0C10' : '#F4F6FA');
+        var savedScale = parseFloat(localStorage.getItem('detr_card_font_scale') || '1');
+        if (!isNaN(savedScale) && savedScale >= 0.85 && savedScale <= 1.65) {
+          document.documentElement.style.setProperty('--card-font-scale', String(savedScale));
+        }
       } catch (e) {}
     })();
   </script>

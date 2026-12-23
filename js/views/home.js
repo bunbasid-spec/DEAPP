@@ -110,6 +110,8 @@ export function renderHomeView(state) {
     `
     : '';
 
+  const isMulti = Boolean(state.multiSelectMode);
+
   const listsHtml =
     listStats.length === 0
       ? `
@@ -121,21 +123,28 @@ export function renderHomeView(state) {
       `
       : listStats
           .map((item) => {
-            const isSel = selectedSet.has(item.name);
+            const isSel = isMulti && selectedSet.has(item.name);
             const pct = item.total > 0 ? Math.round((item.learned / item.total) * 100) : 0;
             const dueBadge =
               item.due > 0
                 ? `<span class="list-dot is-amber"></span><span>${item.due} tekrar</span>`
                 : `<span class="list-dot is-emerald"></span><span>Tümü güncel</span>`;
+            const actionAttr = isMulti ? 'toggle-list' : 'open-single-list';
+            const leftControl = isMulti
+              ? `<span class="list-check" aria-hidden="true">${icons.check(14)}</span>`
+              : '';
+            const rightControl = isMulti
+              ? `<span class="list-pct">%${pct}</span>`
+              : `<span class="list-pct">%${pct}</span><span class="list-chevron" aria-hidden="true">${icons.chevronRight(16)}</span>`;
             return `
               <button
                 type="button"
                 class="list-card ${isSel ? 'is-selected' : ''}"
-                data-action="toggle-list"
+                data-action="${actionAttr}"
                 data-list-name="${escapeHtml(item.name)}"
-                aria-pressed="${isSel ? 'true' : 'false'}"
+                ${isMulti ? `aria-pressed="${isSel ? 'true' : 'false'}"` : ''}
               >
-                <span class="list-check" aria-hidden="true">${icons.check(14)}</span>
+                ${leftControl}
                 <div class="list-main">
                   <div class="list-name">${escapeHtml(item.name)}</div>
                   <div class="list-meta">
@@ -147,7 +156,7 @@ export function renderHomeView(state) {
                     <div class="progress-fill ${pct >= 80 ? 'is-emerald' : ''}" style="width:${pct}%"></div>
                   </div>
                 </div>
-                <span class="list-pct">%${pct}</span>
+                ${rightControl}
               </button>
             `;
           })
@@ -161,6 +170,33 @@ export function renderHomeView(state) {
       : validSelectedCount === 1
       ? `Seçili Listeyi Çalış (${poolCount} Kart)`
       : `Seçili ${validSelectedCount} Listeyi Çalış (${poolCount} Kart)`;
+
+  const headerActionsHtml =
+    listStats.length === 0
+      ? ''
+      : isMulti
+      ? `
+          <button type="button" class="btn-link" id="btn-toggle-select-all">${
+            allSelected ? 'Seçimi Temizle' : `Tümünü Seç (${totalCardsAll})`
+          }</button>
+          <button type="button" class="btn-multi-toggle is-active" id="btn-toggle-multi-select">Vazgeç</button>
+        `
+      : `<button type="button" class="btn-multi-toggle" id="btn-toggle-multi-select">Çoklu Seçim</button>`;
+
+  const stickyBarHtml = isMulti
+    ? `
+      <div class="sticky-study-bar">
+        <button
+          type="button"
+          class="btn-primary"
+          id="btn-start-study"
+          ${validSelectedCount === 0 || poolCount === 0 ? 'disabled' : ''}
+        >
+          ${escapeHtml(ctaLabel)} ${validSelectedCount > 0 && poolCount > 0 ? icons.arrowRight(18) : ''}
+        </button>
+      </div>
+    `
+    : '';
 
   return `
     <div class="home-stack">
@@ -192,13 +228,7 @@ export function renderHomeView(state) {
         <div class="section-header" style="margin-bottom:12px;">
           <h2>Listelerim</h2>
           <div class="section-actions">
-            ${
-              listStats.length > 0
-                ? `<button type="button" class="btn-link" id="btn-toggle-select-all">${
-                    allSelected ? 'Seçimi Temizle' : `Tümünü Seç (${totalCardsAll})`
-                  }</button>`
-                : ''
-            }
+            ${headerActionsHtml}
           </div>
         </div>
         <div class="lists-grid">
@@ -206,16 +236,7 @@ export function renderHomeView(state) {
         </div>
       </section>
 
-      <div class="sticky-study-bar">
-        <button
-          type="button"
-          class="btn-primary"
-          id="btn-start-study"
-          ${validSelectedCount === 0 || poolCount === 0 ? 'disabled' : ''}
-        >
-          ${escapeHtml(ctaLabel)} ${validSelectedCount > 0 && poolCount > 0 ? icons.arrowRight(18) : ''}
-        </button>
-      </div>
+      ${stickyBarHtml}
     </div>
   `;
 }

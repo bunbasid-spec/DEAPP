@@ -14,6 +14,34 @@ export function resolveCardDirection(session, cardId) {
   return 'DE_TR';
 }
 
+export function renderStudyControlsHtml(session, card) {
+  if (!session || !card) return '';
+  if (session.flipped) {
+    const intervals = previewIntervals(card);
+    return `
+      <div class="rating-row" role="group" aria-label="Kartı değerlendir">
+        <button type="button" class="rate-btn is-again" id="btn-rate-again" data-action="rate-card" data-rating="again">
+          <span class="rate-btn-label">Tekrar Et</span>
+          <span class="rate-btn-sub">${escapeHtml(intervals.again)}</span>
+        </button>
+        <button type="button" class="rate-btn is-hard" id="btn-rate-hard" data-action="rate-card" data-rating="hard">
+          <span class="rate-btn-label">Zorlandım</span>
+          <span class="rate-btn-sub">${escapeHtml(intervals.hard)}</span>
+        </button>
+        <button type="button" class="rate-btn is-good" id="btn-rate-good" data-action="rate-card" data-rating="good">
+          <span class="rate-btn-label">Bildim</span>
+          <span class="rate-btn-sub">${escapeHtml(intervals.good)}</span>
+        </button>
+      </div>
+    `;
+  }
+  return `
+    <button type="button" class="btn-primary study-flip-cta" id="btn-flip-card">
+      ${icons.flip(19)} Kartı Çevir
+    </button>
+  `;
+}
+
 export function renderStudyView(state) {
   const session = state.activeSession;
   if (!session) return '';
@@ -96,14 +124,11 @@ export function renderStudyView(state) {
   const isDeFront = cardDir === 'DE_TR';
 
   const frontLang = isDeFront ? 'de-DE' : 'tr-TR';
-  const frontBadge = isDeFront ? 'Almanca (DE)' : 'Türkçe (TR)';
   const frontText = isDeFront ? card.de : card.tr;
 
   const backLang = isDeFront ? 'tr-TR' : 'de-DE';
-  const backBadge = isDeFront ? 'Türkçe Çeviri' : 'Almanca Çeviri';
   const backText = isDeFront ? card.tr : card.de;
 
-  const intervals = previewIntervals(card);
   const noteHtml = card.note
     ? `<div class="card-note-box">${icons.info(16)}<span><strong>Not:</strong> ${escapeHtml(card.note)}</span></div>`
     : '';
@@ -112,29 +137,6 @@ export function renderStudyView(state) {
   const speakingFrontSlow = state.speakingToken === 'front-slow';
   const speakingBack = state.speakingToken === 'back-normal';
   const speakingBackSlow = state.speakingToken === 'back-slow';
-
-  const controlsHtml = session.flipped
-    ? `
-      <div class="rating-row" role="group" aria-label="Kartı değerlendir">
-        <button type="button" class="rate-btn is-again" id="btn-rate-again" data-action="rate-card" data-rating="again">
-          <span class="rate-btn-label">Tekrar Et</span>
-          <span class="rate-btn-sub">${escapeHtml(intervals.again)}</span>
-        </button>
-        <button type="button" class="rate-btn is-hard" id="btn-rate-hard" data-action="rate-card" data-rating="hard">
-          <span class="rate-btn-label">Zorlandım</span>
-          <span class="rate-btn-sub">${escapeHtml(intervals.hard)}</span>
-        </button>
-        <button type="button" class="rate-btn is-good" id="btn-rate-good" data-action="rate-card" data-rating="good">
-          <span class="rate-btn-label">Bildim</span>
-          <span class="rate-btn-sub">${escapeHtml(intervals.good)}</span>
-        </button>
-      </div>
-    `
-    : `
-      <button type="button" class="btn-primary study-flip-cta" id="btn-flip-card">
-        ${icons.flip(19)} Kartı Çevir
-      </button>
-    `;
 
   return `
     <header class="study-header">
@@ -171,6 +173,8 @@ export function renderStudyView(state) {
     </div>
 
     <div class="card-stage">
+      <div class="swipe-badge is-good" id="swipe-badge-good" aria-hidden="true">✓ Bildim</div>
+      <div class="swipe-badge is-again" id="swipe-badge-again" aria-hidden="true">↺ Tekrar Et</div>
       <div class="card-stack-wrap">
         <div
           class="flip-card ${session.flipped ? 'is-flipped' : ''}"
@@ -182,10 +186,6 @@ export function renderStudyView(state) {
           <!-- Ön Yüz -->
           <div class="card-face card-face-front">
             <div class="card-face-top">
-              <div class="card-badges">
-                <span class="lang-pill ${isDeFront ? '' : 'is-tr'}">${escapeHtml(frontBadge)}</span>
-                <span class="card-list-tag">${escapeHtml(card.listName)}</span>
-              </div>
               <div class="audio-group">
                 <button
                   type="button"
@@ -211,20 +211,11 @@ export function renderStudyView(state) {
             <div class="card-face-body">
               <div class="card-text-main">${escapeHtml(frontText)}</div>
             </div>
-
-            <div class="card-face-bottom">
-              ${icons.flip(15)}
-              <span>Çeviriyi görmek için dokun</span>
-            </div>
           </div>
 
           <!-- Arka Yüz -->
           <div class="card-face card-face-back">
             <div class="card-face-top">
-              <div class="card-badges">
-                <span class="lang-pill ${!isDeFront ? '' : 'is-tr'}">${escapeHtml(backBadge)}</span>
-                <span class="card-list-tag">${escapeHtml(card.listName)}</span>
-              </div>
               <div class="audio-group">
                 <button
                   type="button"
@@ -248,15 +239,14 @@ export function renderStudyView(state) {
             </div>
 
             <div class="card-face-body">
-              <div class="card-prompt-ref">${escapeHtml(frontText)}</div>
-              <div class="card-divider"></div>
-              <div class="card-text-main">${escapeHtml(backText)}</div>
+              <div class="card-back-top-ref">
+                <div class="card-prompt-ref">${escapeHtml(frontText)}</div>
+                <div class="card-divider"></div>
+              </div>
+              <div class="card-back-main">
+                <div class="card-text-main">${escapeHtml(backText)}</div>
+              </div>
               ${noteHtml}
-            </div>
-
-            <div class="card-face-bottom">
-              ${icons.flip(15)}
-              <span>Tekrar çevirmek için dokun</span>
             </div>
           </div>
         </div>
@@ -264,7 +254,9 @@ export function renderStudyView(state) {
     </div>
 
     <div class="study-controls">
-      ${controlsHtml}
+      <div id="study-controls-slot">
+        ${renderStudyControlsHtml(session, card)}
+      </div>
 
       <div class="study-nav-row">
         <button type="button" class="icon-btn" id="btn-study-prev" aria-label="Önceki kart" ${session.currentIndex <= 0 ? 'disabled' : ''}>${icons.chevronLeft(20)}</button>

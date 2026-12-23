@@ -23,9 +23,10 @@
   --safe-right: env(safe-area-inset-right, 0px);
 
   /* Layout metrics */
-  --header-h: 58px;
-  --tabbar-h: 64px;
+  --header-h: 46px;
+  --tabbar-h: 52px;
   --content-max: 1120px;
+  --card-font-scale: 1;
 
   /* Motion */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

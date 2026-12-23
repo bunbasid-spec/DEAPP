@@ -122,6 +122,17 @@ export function renderCardsResultsHtml(state) {
   const filtered = getFilteredCards(state);
   const now = new Date();
 
+  const globalNumberMap = new Map();
+  const listNumberMap = new Map();
+  const listCounters = new Map();
+  state.cards.forEach((c, idx) => {
+    globalNumberMap.set(c.id, idx + 1);
+    const nextListNum = (listCounters.get(c.listName) || 0) + 1;
+    listCounters.set(c.listName, nextListNum);
+    listNumberMap.set(c.id, nextListNum);
+  });
+  const useListNumbers = state.cardsListFilter !== 'ALL';
+
   const rowsHtml =
     filtered.length === 0
       ? `
@@ -139,10 +150,14 @@ export function renderCardsResultsHtml(state) {
               const badgeLabel = st === 'due' ? 'Tekrar: Bugün' : getStatusLabelTr(st);
               const reviewHint = st === 'learned' ? ` • ${formatNextReviewLabel(card.nextReview)}` : '';
               const isSelected = state.desktopEditCard?.id === card.id;
+              const num = useListNumbers ? listNumberMap.get(card.id) : globalNumberMap.get(card.id);
               return `
                 <article class="card-row ${isSelected ? 'is-selected' : ''}" data-card-id="${escapeHtml(card.id)}">
                   <div class="card-row-body" data-action="edit-card" data-id="${escapeHtml(card.id)}">
-                    <div class="card-row-de">${escapeHtml(card.de)}</div>
+                    <div class="card-row-head">
+                      <span class="card-row-num">#${num}</span>
+                      <div class="card-row-de">${escapeHtml(card.de)}</div>
+                    </div>
                     <div class="card-row-tr">${escapeHtml(card.tr)}</div>
                     <div class="card-row-meta">
                       <span class="status-badge is-${st}">${escapeHtml(badgeLabel)}</span>
@@ -202,10 +217,11 @@ export function renderCardsView(state) {
     };
 
   return `
-    <div class="page-intro" style="margin-bottom:16px;">
+    <div class="page-intro" style="margin-bottom:14px;">
       <div>
         <h1>Kartlarım</h1>
-        <p>Toplam ${state.cards.length} kayıt • Dokunarak düzenle veya yenisini ekle</p>
+        <p class="cards-total-line">Toplam ${state.cards.length} kayıt</p>
+        <p class="cards-subhint">Dokunarak düzenle veya yenisini ekle</p>
       </div>
       <button type="button" class="btn-primary" id="btn-cards-new" style="min-height:42px; padding:0 16px; font-size:0.875rem;">
         ${icons.plus(17)} Yeni Cümle
