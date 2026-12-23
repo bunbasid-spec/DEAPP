@@ -140,7 +140,27 @@ export function renderSettingsSheetHtml(state) {
                 >
                 <span class="font-scale-edge" style="font-size:1.15rem; font-weight:700;">A</span>
               </div>
-              <div class="font-scale-preview" aria-hidden="true">Ich hätte gern einen Kaffee, bitte.</div>
+              <div class="font-scale-header" style="margin-top:6px;">
+                <label class="field-label" for="range-card-line-height">Satır Aralığı</label>
+                <div class="font-scale-meta">
+                  <span id="label-card-line-height">${Number(prefs.cardLineHeight || 1.3).toFixed(2)}</span>
+                  <button type="button" class="btn-link font-scale-reset" id="btn-reset-line-height" ${Math.abs(Number(prefs.cardLineHeight || 1.3) - 1.3) < 0.01 ? 'style="display:none;"' : ''}>Sıfırla</button>
+                </div>
+              </div>
+              <div class="font-scale-control">
+                <span class="font-scale-edge" style="font-size:0.75rem;">≡</span>
+                <input
+                  type="range"
+                  class="font-scale-slider"
+                  id="range-card-line-height"
+                  min="1.0"
+                  max="2.0"
+                  step="0.05"
+                  value="${Number(prefs.cardLineHeight || 1.3)}"
+                >
+                <span class="font-scale-edge" style="font-size:1.05rem;">↕</span>
+              </div>
+              <div class="font-scale-preview" aria-hidden="true">Ich hätte gern einen Kaffee mit Milch, bitte.</div>
             </div>
 
             <div class="field">

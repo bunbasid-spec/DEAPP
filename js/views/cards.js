@@ -154,10 +154,7 @@ export function renderCardsResultsHtml(state) {
               return `
                 <article class="card-row ${isSelected ? 'is-selected' : ''}" data-card-id="${escapeHtml(card.id)}">
                   <div class="card-row-body" data-action="edit-card" data-id="${escapeHtml(card.id)}">
-                    <div class="card-row-head">
-                      <span class="card-row-num">#${num}</span>
-                      <div class="card-row-de">${escapeHtml(card.de)}</div>
-                    </div>
+                    <div class="card-row-de">${escapeHtml(card.de)}</div>
                     <div class="card-row-tr">${escapeHtml(card.tr)}</div>
                     <div class="card-row-meta">
                       <span class="status-badge is-${st}">${escapeHtml(badgeLabel)}</span>
@@ -165,6 +162,7 @@ export function renderCardsResultsHtml(state) {
                     </div>
                   </div>
                   <div class="card-row-actions">
+                    <span class="card-row-num" aria-label="Kart numarası ${num}">${num}</span>
                     <button type="button" class="icon-btn is-ghost" data-action="speak-row" data-text="${escapeHtml(
                       card.de
                     )}" aria-label="Almanca oku">${icons.speaker(17)}</button>
@@ -221,7 +219,6 @@ export function renderCardsView(state) {
       <div>
         <h1>Kartlarım</h1>
         <p class="cards-total-line">Toplam ${state.cards.length} kayıt</p>
-        <p class="cards-subhint">Dokunarak düzenle veya yenisini ekle</p>
       </div>
       <button type="button" class="btn-primary" id="btn-cards-new" style="min-height:42px; padding:0 16px; font-size:0.875rem;">
         ${icons.plus(17)} Yeni Cümle

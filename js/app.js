@@ -46,6 +46,7 @@ const DEFAULT_PREFS = {
   autoTts: 'off', // 'off' | 'front' | 'both'
   deVoiceUri: '',
   cardFontScale: 1,
+  cardLineHeight: 1.3,
 };
 
 const state = {
@@ -85,6 +86,16 @@ function applyCardFontScale(scale) {
   document.documentElement.style.setProperty('--card-font-scale', String(clamped));
   try {
     localStorage.setItem('detr_card_font_scale', String(clamped));
+  } catch (_e) {}
+  return clamped;
+}
+
+function applyCardLineHeight(lh) {
+  const num = Number(lh);
+  const clamped = Number.isFinite(num) ? Math.max(1.0, Math.min(2.0, Math.round(num * 20) / 20)) : 1.3;
+  document.documentElement.style.setProperty('--card-line-height', String(clamped));
+  try {
+    localStorage.setItem('detr_card_line_height', String(clamped));
   } catch (_e) {}
   return clamped;
 }
@@ -264,6 +275,7 @@ async function reloadFromDb() {
   const savedPrefs = (await getMeta('prefs', {})) || {};
   state.prefs = { ...DEFAULT_PREFS, ...savedPrefs };
   applyCardFontScale(state.prefs.cardFontScale);
+  applyCardLineHeight(state.prefs.cardLineHeight);
 
   const existingListNames = new Set(state.lists.map((l) => l.name));
   const storedSel = await getMeta('selectedLists', null);
@@ -293,6 +305,14 @@ async function persistSessionSnapshot(overrideSession = null) {
     currentIndex: s.completed ? 0 : s.currentIndex,
     lastCardId: s.completed ? '' : s.queue[s.currentIndex] || '',
     studyMode: s.direction,
+    stats: s.completed
+      ? { good: 0, hard: 0, again: 0 }
+      : {
+          good: Number(s.stats?.good || 0),
+          hard: Number(s.stats?.hard || 0),
+          again: Number(s.stats?.again || 0),
+        },
+    againIds: s.completed ? [] : Array.isArray(s.againIds) ? s.againIds.slice() : [],
     dailyHistory: state.dailyHistory,
     streak: state.streak,
     updatedAt: ts,
@@ -401,6 +421,17 @@ function resumeSavedSession() {
   }
   idx = Math.max(0, Math.min(validQueue.length - 1, idx));
 
+  const savedStats = s.stats && typeof s.stats === 'object'
+    ? {
+        good: Number(s.stats.good || 0),
+        hard: Number(s.stats.hard || 0),
+        again: Number(s.stats.again || 0),
+      }
+    : { good: 0, hard: 0, again: 0 };
+  const savedAgainIds = Array.isArray(s.againIds)
+    ? s.againIds.filter((id) => existingIds.has(id))
+    : [];
+
   stopSpeaking();
   state.activeSession = {
     selectedLists: Array.isArray(s.selectedLists) ? s.selectedLists.slice() : [],
@@ -411,9 +442,9 @@ function resumeSavedSession() {
     currentIndex: idx,
     flipped: false,
     completed: false,
-    againIds: [],
+    againIds: savedAgainIds,
     mixedMap: s.direction === 'MIXED' ? buildMixedMap(validQueue) : {},
-    stats: { good: 0, hard: 0, again: 0 },
+    stats: savedStats,
   };
   state.route = 'study';
   render();
@@ -684,7 +715,7 @@ function bindCardSwipe() {
   let moved = false;
   let isAnimatingSwipe = false;
 
-  const resetBadges = () => {
+  const resetSwipeVisuals = () => {
     if (goodBadge) {
       goodBadge.style.opacity = '0';
       goodBadge.style.transform = 'scale(0.92)';
@@ -693,6 +724,8 @@ function bindCardSwipe() {
       againBadge.style.opacity = '0';
       againBadge.style.transform = 'scale(0.92)';
     }
+    cardEl.classList.remove('is-swipe-good', 'is-swipe-again');
+    cardEl.style.removeProperty('--swipe-strength');
   };
 
   cardEl.addEventListener(
@@ -721,7 +754,7 @@ function bindCardSwipe() {
       const dy = t.clientY - startY;
       if (!moved && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
         dragging = false;
-        resetBadges();
+        resetSwipeVisuals();
         return;
       }
       if (Math.abs(dx) > 10) {
@@ -731,18 +764,28 @@ function bindCardSwipe() {
         const flipAngle = state.activeSession?.flipped ? 180 : 0;
         cardEl.style.transform = `translateX(${dx * 0.6}px) rotate(${dx * 0.04}deg) rotateY(${flipAngle}deg)`;
 
-        if (dx > 18 && goodBadge) {
+        if (dx > 18) {
           const ratio = Math.min(1, (dx - 18) / 72);
-          goodBadge.style.opacity = String(ratio);
-          goodBadge.style.transform = `scale(${0.92 + 0.1 * ratio})`;
+          cardEl.classList.add('is-swipe-good');
+          cardEl.classList.remove('is-swipe-again');
+          cardEl.style.setProperty('--swipe-strength', String(ratio));
+          if (goodBadge) {
+            goodBadge.style.opacity = String(ratio);
+            goodBadge.style.transform = `scale(${0.92 + 0.1 * ratio})`;
+          }
           if (againBadge) againBadge.style.opacity = '0';
-        } else if (dx < -18 && againBadge) {
+        } else if (dx < -18) {
           const ratio = Math.min(1, (-dx - 18) / 72);
-          againBadge.style.opacity = String(ratio);
-          againBadge.style.transform = `scale(${0.92 + 0.1 * ratio})`;
+          cardEl.classList.add('is-swipe-again');
+          cardEl.classList.remove('is-swipe-good');
+          cardEl.style.setProperty('--swipe-strength', String(ratio));
+          if (againBadge) {
+            againBadge.style.opacity = String(ratio);
+            againBadge.style.transform = `scale(${0.92 + 0.1 * ratio})`;
+          }
           if (goodBadge) goodBadge.style.opacity = '0';
         } else {
-          resetBadges();
+          resetSwipeVisuals();
         }
       }
     },
@@ -754,9 +797,9 @@ function bindCardSwipe() {
     () => {
       if (!dragging || isAnimatingSwipe) return;
       dragging = false;
-      resetBadges();
       cardEl.classList.remove('is-swiping');
       if (!moved) {
+        resetSwipeVisuals();
         cardEl.style.transform = '';
         return;
       }
@@ -770,6 +813,11 @@ function bindCardSwipe() {
 
       if (deltaX >= 75) {
         isAnimatingSwipe = true;
+        if (goodBadge) goodBadge.style.opacity = '0';
+        if (againBadge) againBadge.style.opacity = '0';
+        cardEl.classList.add('is-swipe-good');
+        cardEl.classList.remove('is-swipe-again');
+        cardEl.style.setProperty('--swipe-strength', '1');
         cardEl.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
         cardEl.style.transform = `translateX(120%) rotate(14deg) rotateY(${flipAngle}deg)`;
         cardEl.style.opacity = '0';
@@ -779,6 +827,11 @@ function bindCardSwipe() {
         }, 180);
       } else if (deltaX <= -75) {
         isAnimatingSwipe = true;
+        if (goodBadge) goodBadge.style.opacity = '0';
+        if (againBadge) againBadge.style.opacity = '0';
+        cardEl.classList.add('is-swipe-again');
+        cardEl.classList.remove('is-swipe-good');
+        cardEl.style.setProperty('--swipe-strength', '1');
         cardEl.style.transition = 'transform 0.18s ease-out, opacity 0.18s ease-out';
         cardEl.style.transform = `translateX(-120%) rotate(-14deg) rotateY(${flipAngle}deg)`;
         cardEl.style.opacity = '0';
@@ -787,6 +840,7 @@ function bindCardSwipe() {
           handleRateCard('again');
         }, 180);
       } else {
+        resetSwipeVisuals();
         cardEl.style.transform = '';
       }
     },
@@ -798,7 +852,7 @@ function bindCardSwipe() {
     () => {
       dragging = false;
       moved = false;
-      resetBadges();
+      resetSwipeVisuals();
       cardEl.classList.remove('is-swiping');
       cardEl.style.transform = '';
     },
@@ -1109,6 +1163,12 @@ document.addEventListener('click', async (e) => {
         maybeAutoSpeak('front');
       }
       break;
+    case 'btn-study-counts': {
+      if (!state.activeSession) break;
+      const st = state.activeSession.stats || { good: 0, hard: 0, again: 0 };
+      showToast(`Bu oturum: ${st.good} Bildim • ${st.hard} Zorlandım • ${st.again} Tekrar Et (Sağa: Bildim, Sola: Tekrar Et)`);
+      break;
+    }
     case 'btn-study-shuffle':
       if (state.activeSession && state.activeSession.queue.length > 1) {
         const currentIdx = state.activeSession.currentIndex;
@@ -1157,6 +1217,17 @@ document.addEventListener('click', async (e) => {
       const label = document.getElementById('label-card-font-scale');
       if (label) label.textContent = '%100';
       const resetBtn = document.getElementById('btn-reset-font-scale');
+      if (resetBtn) resetBtn.style.display = 'none';
+      break;
+    }
+    case 'btn-reset-line-height': {
+      state.prefs = { ...state.prefs, cardLineHeight: applyCardLineHeight(1.3) };
+      await setMeta('prefs', state.prefs);
+      const slider = document.getElementById('range-card-line-height');
+      if (slider) slider.value = '1.3';
+      const label = document.getElementById('label-card-line-height');
+      if (label) label.textContent = '1.30';
+      const resetBtn = document.getElementById('btn-reset-line-height');
       if (resetBtn) resetBtn.style.display = 'none';
       break;
     }
@@ -1277,6 +1348,10 @@ document.addEventListener('change', async (e) => {
     state.prefs = { ...state.prefs, cardFontScale: applyCardFontScale(t.value) };
     await setMeta('prefs', state.prefs);
   }
+  if (t.id === 'range-card-line-height') {
+    state.prefs = { ...state.prefs, cardLineHeight: applyCardLineHeight(t.value) };
+    await setMeta('prefs', state.prefs);
+  }
 });
 
 document.addEventListener('input', (e) => {
@@ -1288,6 +1363,15 @@ document.addEventListener('input', (e) => {
     if (label) label.textContent = `%${Math.round(val * 100)}`;
     const resetBtn = document.getElementById('btn-reset-font-scale');
     if (resetBtn) resetBtn.style.display = Math.abs(val - 1) < 0.01 ? 'none' : '';
+    return;
+  }
+  if (t.id === 'range-card-line-height') {
+    const val = applyCardLineHeight(t.value);
+    state.prefs = { ...state.prefs, cardLineHeight: val };
+    const label = document.getElementById('label-card-line-height');
+    if (label) label.textContent = val.toFixed(2);
+    const resetBtn = document.getElementById('btn-reset-line-height');
+    if (resetBtn) resetBtn.style.display = Math.abs(val - 1.3) < 0.01 ? 'none' : '';
     return;
   }
   if (t.id === 'input-cards-search') {

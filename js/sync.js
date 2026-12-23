@@ -248,6 +248,13 @@ async function adoptServerSessionIfNewer(serverSession) {
   const locMs = Date.parse(localSession?.updatedAt || '') || 0;
 
   if (srvMs > locMs && serverSession.lastCardId) {
+    const srvStats = serverSession.stats && typeof serverSession.stats === 'object'
+      ? {
+          good: Number(serverSession.stats.good || 0),
+          hard: Number(serverSession.stats.hard || 0),
+          again: Number(serverSession.stats.again || 0),
+        }
+      : { good: 0, hard: 0, again: 0 };
     await setMeta('sessionState', {
       selectedLists: Array.isArray(serverSession.selectedLists) ? serverSession.selectedLists : [],
       direction: serverSession.direction || 'DE_TR',
@@ -257,6 +264,8 @@ async function adoptServerSessionIfNewer(serverSession) {
       currentIndex: Number(serverSession.currentIndex || 0),
       lastCardId: serverSession.lastCardId || '',
       studyMode: serverSession.studyMode || serverSession.direction || 'DE_TR',
+      stats: srvStats,
+      againIds: Array.isArray(serverSession.againIds) ? serverSession.againIds : [],
       updatedAt: serverSession.updatedAt,
     });
     adopted = true;

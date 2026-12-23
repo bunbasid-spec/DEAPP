@@ -438,6 +438,26 @@ function readSessionSheet(ss) {
     ? raw.secili_listeler.split('|').map(function (s) { return s.trim(); }).filter(Boolean)
     : [];
 
+  let stats = { good: 0, hard: 0, again: 0 };
+  let againIds = [];
+  if (raw.oturum_istatistik) {
+    try {
+      const parsedStats = JSON.parse(raw.oturum_istatistik);
+      if (parsedStats && typeof parsedStats === 'object') {
+        if (parsedStats.stats && typeof parsedStats.stats === 'object') {
+          stats = {
+            good: toNumber(parsedStats.stats.good, 0),
+            hard: toNumber(parsedStats.stats.hard, 0),
+            again: toNumber(parsedStats.stats.again, 0),
+          };
+        }
+        if (Array.isArray(parsedStats.againIds)) {
+          againIds = parsedStats.againIds;
+        }
+      }
+    } catch (_e) {}
+  }
+
   return {
     selectedLists: selectedLists,
     direction: raw.yon || 'DE_TR',
@@ -447,6 +467,8 @@ function readSessionSheet(ss) {
     currentIndex: toNumber(raw.oturum_index, 0),
     studyFilter: raw.oturum_filtre || 'all',
     studyMode: raw.oturum_mod || 'DE_TR',
+    stats: stats,
+    againIds: againIds,
     streak: streak,
     dailyHistory: history,
     updatedAt: updatedIso,
@@ -492,6 +514,16 @@ function saveSessionOp(ss, sessionObj, updatedAt) {
     }
     if (sessionObj.studyMode !== undefined) {
       updates.oturum_mod = String(sessionObj.studyMode);
+    }
+    if (sessionObj.stats && typeof sessionObj.stats === 'object') {
+      updates.oturum_istatistik = JSON.stringify({
+        stats: {
+          good: toNumber(sessionObj.stats.good, 0),
+          hard: toNumber(sessionObj.stats.hard, 0),
+          again: toNumber(sessionObj.stats.again, 0),
+        },
+        againIds: Array.isArray(sessionObj.againIds) ? sessionObj.againIds : [],
+      });
     }
     updates.oturum_guncellenme = incomingIso;
   }

@@ -35,11 +35,7 @@ export function renderStudyControlsHtml(session, card) {
       </div>
     `;
   }
-  return `
-    <button type="button" class="btn-primary study-flip-cta" id="btn-flip-card">
-      ${icons.flip(19)} Kartı Çevir
-    </button>
-  `;
+  return '';
 }
 
 export function renderStudyView(state) {
@@ -52,7 +48,9 @@ export function renderStudyView(state) {
     const totalDone = session.stats.good + session.stats.hard + session.stats.again;
     return `
       <header class="study-header">
-        <button type="button" class="icon-btn" id="btn-study-back" aria-label="Ana Sayfaya Dön">${icons.arrowLeft(20)}</button>
+        <div class="study-header-left">
+          <button type="button" class="icon-btn" id="btn-study-back" aria-label="Ana Sayfaya Dön">${icons.arrowLeft(20)}</button>
+        </div>
         <div class="study-header-center">
           <div class="study-title">Oturum Özeti</div>
         </div>
@@ -100,7 +98,9 @@ export function renderStudyView(state) {
   if (!card) {
     return `
       <header class="study-header">
-        <button type="button" class="icon-btn" id="btn-study-back" aria-label="Ana Sayfaya Dön">${icons.arrowLeft(20)}</button>
+        <div class="study-header-left">
+          <button type="button" class="icon-btn" id="btn-study-back" aria-label="Ana Sayfaya Dön">${icons.arrowLeft(20)}</button>
+        </div>
         <div class="study-header-center"><div class="study-title">Kart bulunamadı</div></div>
         <div style="width:40px;"></div>
       </header>
@@ -140,7 +140,10 @@ export function renderStudyView(state) {
 
   return `
     <header class="study-header">
-      <button type="button" class="icon-btn" id="btn-study-back" aria-label="Ana Sayfaya Dön">${icons.arrowLeft(20)}</button>
+      <div class="study-header-left">
+        <button type="button" class="icon-btn" id="btn-study-back" aria-label="Ana Sayfaya Dön">${icons.arrowLeft(20)}</button>
+        <button type="button" class="icon-btn is-ghost" id="btn-study-shuffle" aria-label="Kalan kartları karıştır">${icons.shuffle(18)}</button>
+      </div>
       <div class="study-header-center">
         <div class="study-title">${escapeHtml(titleText)}</div>
         <div class="study-subtitle">${pos} / ${total}</div>
@@ -166,9 +169,9 @@ export function renderStudyView(state) {
           <button type="button" class="study-dir-btn ${session.direction === 'DE_TR' ? 'is-active' : ''}" data-action="study-set-dir" data-dir="DE_TR">DE → TR</button>
           <button type="button" class="study-dir-btn ${session.direction === 'TR_DE' ? 'is-active' : ''}" data-action="study-set-dir" data-dir="TR_DE">TR → DE</button>
         </div>
-        <div class="study-session-counts">
+        <button type="button" class="study-session-counts" id="btn-study-counts" title="Oturum özeti">
           <span class="is-good">${session.stats.good} Bildim</span> • <span class="is-again">${session.stats.again} Tekrar</span>
-        </div>
+        </button>
       </div>
     </div>
 
@@ -254,13 +257,10 @@ export function renderStudyView(state) {
     </div>
 
     <div class="study-controls">
-      <div id="study-controls-slot">
-        ${renderStudyControlsHtml(session, card)}
-      </div>
+      <div id="study-controls-slot">${renderStudyControlsHtml(session, card)}</div>
 
       <div class="study-nav-row">
         <button type="button" class="icon-btn" id="btn-study-prev" aria-label="Önceki kart" ${session.currentIndex <= 0 ? 'disabled' : ''}>${icons.chevronLeft(20)}</button>
-        <button type="button" class="icon-btn is-ghost" id="btn-study-shuffle" aria-label="Kalan kartları karıştır">${icons.shuffle(19)}</button>
         <button type="button" class="icon-btn" id="btn-study-next" aria-label="Sonraki kart" ${session.currentIndex >= total - 1 ? 'disabled' : ''}>${icons.chevronRight(20)}</button>
       </div>
 

@@ -32,6 +32,10 @@
         if (!isNaN(savedScale) && savedScale >= 0.85 && savedScale <= 1.65) {
           document.documentElement.style.setProperty('--card-font-scale', String(savedScale));
         }
+        var savedLh = parseFloat(localStorage.getItem('detr_card_line_height') || '1.3');
+        if (!isNaN(savedLh) && savedLh >= 1 && savedLh <= 2) {
+          document.documentElement.style.setProperty('--card-line-height', String(savedLh));
+        }
       } catch (e) {}
     })();
   </script>
