@@ -4,7 +4,7 @@
  * - Google Apps Script ve harici API isteklerini her zaman ağdan geçirir
  */
 
-const CACHE_NAME = 'detr-kartlar-v4';
+const CACHE_NAME = 'detr-kartlar-v5';
 
 const PRECACHE_ASSETS = [
   './',
